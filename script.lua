@@ -19661,7 +19661,7 @@ local function directEntry(...)
         sharedSlot1_90.current = sharedSlot1_89.current
         sharedSlot1_89.current = sharedSlot1_89.current.CreateWindow
         sharedSlot1_91.current = {}
-        sharedSlot1_91.current.Title = "Script By Yay.tech - https://discord.gg/5cdjWbz74M"
+        sharedSlot1_91.current.Title = "Script By Yay.tech - discord.gg/5cdjWbz74M"
         sharedSlot1_91.current.Version = "Rivals"
         sharedSlot1_91.current.Center = true
         sharedSlot1_92.current = getfenv().SILENT
