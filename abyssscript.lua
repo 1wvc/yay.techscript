@@ -650,7 +650,7 @@ local function ragebot_initialize(
     end
 
     local constants = require(resolvePath(replicatedStorage, "Modules", "CONSTANTS"))
-    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 17625359962 then
+    if constants.IS_PRIVATE_SERVER then
         local function ragebot_random_unit_offset()
             return CFrame.new(
                 math.random(-8000000, -800000),
@@ -40157,7 +40157,7 @@ if chunk then pcall(chunk) end
                                                                                                                                                         return neutralDependency9(attackRecord[1][neutralDependency10(1, attackRecord[2])])
                                                                                                                                                     end
                                                                                                                                                     local constants = require(resolvePath(replicatedStorage, "Modules", "CONSTANTS"))
-                                                                                                                                                    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 17625359962 then
+                                                                                                                                                    if constants.IS_PRIVATE_SERVER then
                                                                                                                                                         local function ragebot_random_unit_offset()
                                                                                                                                                             return CFrame.new(
                                                                                                                                                                 math.random(-8000000, -800000),
