@@ -1,3 +1,317 @@
+-- Panda Auth - PUSL-V4 | Roblox Luau | Client-side authentication gate
+-- No original script code runs until a valid key is entered.
+
+-- Centralized logger for errors owned by this script.
+-- This reports errors; it does not suppress authentication, integrity, or moderation checks.
+
+
+local PUSL
+local authOk, authError = pcall(function()
+    PUSL = loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
+end)
+
+if not authOk or not PUSL or type(PUSL.configure) ~= "function" then
+    logError("Panda library initialization", authError)
+    return
+end
+
+PUSL.configure({
+    serviceId = "yaytech",
+})
+
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local player = Players.LocalPlayer
+local guiParent = (player and player:FindFirstChildOfClass("PlayerGui")) or CoreGui
+
+local RECENT_KEY_FILE = "panda_recent_key.txt"
+local recentKey = nil
+
+-- Read the last successful key when the executor provides file access.
+if type(readfile) == "function" then
+    local readOk, savedKey = pcall(readfile, RECENT_KEY_FILE)
+    if readOk and type(savedKey) == "string" and savedKey:gsub("%s+", "") ~= "" then
+        recentKey = savedKey:gsub("^%s+", ""):gsub("%s+$", "")
+    end
+end
+
+local function maskKey(key)
+    if type(key) ~= "string" or key == "" then
+        return "No recent key saved"
+    end
+
+    local visible = math.min(4, #key)
+    return string.rep("*", math.max(4, #key - visible)) .. key:sub(-visible)
+end
+
+local screen = Instance.new("ScreenGui")
+screen.Name = "PandaAuthGate"
+screen.ResetOnSpawn = false
+screen.IgnoreGuiInset = true
+
+local frame = Instance.new("Frame")
+frame.Name = "AuthPanel"
+frame.Size = UDim2.fromOffset(360, 330)
+frame.Position = UDim2.new(0.5, -180, 0.5, -165)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+frame.BorderSizePixel = 0
+frame.Parent = screen
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -64, 0, 35)
+title.Position = UDim2.fromOffset(12, 10)
+title.BackgroundTransparency = 1
+title.Text = "PANDA AUTHENTICATION"
+title.TextColor3 = Color3.fromRGB(245, 245, 250)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 17
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = frame
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.fromOffset(30, 30)
+closeButton.Position = UDim2.new(1, -40, 0, 10)
+closeButton.BackgroundColor3 = Color3.fromRGB(48, 42, 52)
+closeButton.BorderSizePixel = 0
+closeButton.Text = "X"
+closeButton.TextColor3 = Color3.fromRGB(245, 245, 250)
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 14
+closeButton.Parent = frame
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 7)
+closeCorner.Parent = closeButton
+
+local recentTitle = Instance.new("TextLabel")
+recentTitle.Size = UDim2.new(1, -32, 0, 20)
+recentTitle.Position = UDim2.fromOffset(16, 50)
+recentTitle.BackgroundTransparency = 1
+recentTitle.Text = "USE RECENT KEY"
+recentTitle.TextColor3 = Color3.fromRGB(205, 195, 230)
+recentTitle.Font = Enum.Font.GothamBold
+recentTitle.TextSize = 12
+recentTitle.TextXAlignment = Enum.TextXAlignment.Left
+recentTitle.Parent = frame
+
+local recentDisplay = Instance.new("TextLabel")
+recentDisplay.Size = UDim2.new(1, -32, 0, 32)
+recentDisplay.Position = UDim2.fromOffset(16, 73)
+recentDisplay.BackgroundColor3 = Color3.fromRGB(34, 34, 42)
+recentDisplay.BorderSizePixel = 0
+recentDisplay.Text = maskKey(recentKey)
+recentDisplay.TextColor3 = Color3.fromRGB(220, 220, 230)
+recentDisplay.Font = Enum.Font.Gotham
+recentDisplay.TextSize = 13
+recentDisplay.Parent = frame
+
+local recentDisplayCorner = Instance.new("UICorner")
+recentDisplayCorner.CornerRadius = UDim.new(0, 7)
+recentDisplayCorner.Parent = recentDisplay
+
+local recentButton = Instance.new("TextButton")
+recentButton.Name = "UseRecentKey"
+recentButton.Size = UDim2.new(1, -32, 0, 34)
+recentButton.Position = UDim2.fromOffset(16, 112)
+recentButton.BackgroundColor3 = Color3.fromRGB(75, 65, 105)
+recentButton.BorderSizePixel = 0
+recentButton.Text = "USE RECENT KEY"
+recentButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+recentButton.Font = Enum.Font.GothamBold
+recentButton.TextSize = 13
+recentButton.Parent = frame
+
+local recentButtonCorner = Instance.new("UICorner")
+recentButtonCorner.CornerRadius = UDim.new(0, 8)
+recentButtonCorner.Parent = recentButton
+
+local input = Instance.new("TextBox")
+input.Name = "KeyInput"
+input.Size = UDim2.new(1, -32, 0, 38)
+input.Position = UDim2.fromOffset(16, 158)
+input.BackgroundColor3 = Color3.fromRGB(34, 34, 42)
+input.BorderSizePixel = 0
+input.PlaceholderText = "Enter a different Panda Auth key"
+input.Text = ""
+input.ClearTextOnFocus = false
+input.TextColor3 = Color3.fromRGB(255, 255, 255)
+input.PlaceholderColor3 = Color3.fromRGB(145, 145, 155)
+input.Font = Enum.Font.Gotham
+input.TextSize = 14
+input.Parent = frame
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
+inputCorner.Parent = input
+
+local getKeyButton = Instance.new("TextButton")
+getKeyButton.Name = "GetKeyButton"
+getKeyButton.Size = UDim2.new(1, -32, 0, 32)
+getKeyButton.Position = UDim2.fromOffset(16, 202)
+getKeyButton.BackgroundColor3 = Color3.fromRGB(55, 55, 68)
+getKeyButton.BorderSizePixel = 0
+getKeyButton.Text = "GET KEY"
+getKeyButton.TextColor3 = Color3.fromRGB(240, 240, 245)
+getKeyButton.Font = Enum.Font.GothamBold
+getKeyButton.TextSize = 12
+getKeyButton.Parent = frame
+
+local getKeyCorner = Instance.new("UICorner")
+getKeyCorner.CornerRadius = UDim.new(0, 8)
+getKeyCorner.Parent = getKeyButton
+
+local submit = Instance.new("TextButton")
+submit.Name = "VerifyButton"
+submit.Size = UDim2.new(1, -32, 0, 36)
+submit.Position = UDim2.fromOffset(16, 240)
+submit.BackgroundColor3 = Color3.fromRGB(115, 75, 220)
+submit.BorderSizePixel = 0
+submit.Text = "VERIFY KEY"
+submit.TextColor3 = Color3.fromRGB(255, 255, 255)
+submit.Font = Enum.Font.GothamBold
+submit.TextSize = 14
+submit.Parent = frame
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 8)
+buttonCorner.Parent = submit
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -32, 0, 38)
+status.Position = UDim2.fromOffset(16, 281)
+status.BackgroundTransparency = 1
+status.Text = recentKey and "Use your recent key or enter a new one." or "Enter your key to continue."
+status.TextColor3 = Color3.fromRGB(180, 180, 190)
+status.Font = Enum.Font.Gotham
+status.TextSize = 11
+status.TextWrapped = true
+status.Parent = frame
+
+screen.Parent = guiParent
+
+local verified = false
+local checking = false
+local cancelled = false
+
+local function setStatus(message, color)
+    status.Text = message
+    status.TextColor3 = color
+end
+
+local function verifyKey(keyToCheck)
+    if checking or verified or cancelled then
+        return
+    end
+
+    local key = keyToCheck or input.Text
+    key = key:gsub("^%s+", ""):gsub("%s+$", "")
+
+    if key == "" then
+        setStatus("Please enter a key.", Color3.fromRGB(255, 110, 110))
+        return
+    end
+
+    checking = true
+    submit.Text = "VERIFYING..."
+    submit.Active = false
+    recentButton.Active = false
+    setStatus("Checking your key...", Color3.fromRGB(190, 190, 200))
+
+    local callOk, result = pcall(function()
+        return PUSL.validate(key)
+    end)
+
+    if callOk and type(result) == "table" and result.success then
+        verified = true
+        recentKey = key
+
+        -- Save only after successful validation; the on-screen display stays masked.
+        if type(writefile) == "function" then
+            pcall(writefile, RECENT_KEY_FILE, key)
+        end
+
+        setStatus("Authenticated. Loading script...", Color3.fromRGB(110, 230, 145))
+        print("[Panda] Authenticated. Premium:", result.isPremium)
+        screen:Destroy()
+        return
+    end
+
+    checking = false
+    submit.Text = "VERIFY KEY"
+    submit.Active = true
+    recentButton.Active = true
+
+    if not callOk then
+        setStatus("Validation error. Please try again.", Color3.fromRGB(255, 110, 110))
+    else
+        setStatus("Invalid key. Use Get Key to obtain a key.", Color3.fromRGB(255, 110, 110))
+    end
+end
+
+submit.Activated:Connect(function()
+    verifyKey()
+end)
+
+recentButton.Activated:Connect(function()
+    if not recentKey then
+        setStatus("No recent key is saved on this executor.", Color3.fromRGB(255, 170, 110))
+        return
+    end
+
+    verifyKey(recentKey)
+end)
+
+input.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        verifyKey()
+    end
+end)
+
+getKeyButton.Activated:Connect(function()
+    local urlOk, url = pcall(function()
+        return PUSL.getKeyUrl()
+    end)
+
+    if not urlOk or type(url) ~= "string" or url == "" then
+        setStatus("Could not retrieve the key URL.", Color3.fromRGB(255, 110, 110))
+        return
+    end
+
+    local opened = pcall(function()
+        game:GetService("GuiService"):OpenBrowserWindow(url)
+    end)
+
+    if not opened and type(setclipboard) == "function" then
+        local copied = pcall(setclipboard, url)
+        if copied then
+            setStatus("Key URL copied to clipboard.", Color3.fromRGB(110, 210, 150))
+        else
+            setStatus("Open this URL: " .. url, Color3.fromRGB(190, 190, 200))
+        end
+    elseif not opened then
+        setStatus("Open this URL: " .. url, Color3.fromRGB(190, 190, 200))
+    end
+end)
+
+closeButton.Activated:Connect(function()
+    cancelled = true
+    screen:Destroy()
+end)
+
+-- Wait here so none of the original script executes before authentication.
+repeat
+    task.wait()
+until verified or cancelled
+
+if cancelled then
+    return
+end
+
 -- Hello from milkyboy
 if not game:IsLoaded() then
     game.Loaded:Wait();
@@ -650,7 +964,7 @@ local function ragebot_initialize(
     end
 
     local constants = require(resolvePath(replicatedStorage, "Modules", "CONSTANTS"))
-    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 17625359962 then
+    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 126424861216112 then
         local function ragebot_random_unit_offset()
             return CFrame.new(
                 math.random(-8000000, -800000),
@@ -40157,7 +40471,7 @@ if chunk then pcall(chunk) end
                                                                                                                                                         return neutralDependency9(attackRecord[1][neutralDependency10(1, attackRecord[2])])
                                                                                                                                                     end
                                                                                                                                                     local constants = require(resolvePath(replicatedStorage, "Modules", "CONSTANTS"))
-                                                                                                                                                    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 17625359962 then
+                                                                                                                                                    if constants.IS_PRIVATE_SERVER or game.PlaceId ~= 126424861216112 then
                                                                                                                                                         local function ragebot_random_unit_offset()
                                                                                                                                                             return CFrame.new(
                                                                                                                                                                 math.random(-8000000, -800000),
